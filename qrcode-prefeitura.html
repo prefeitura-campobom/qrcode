@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gerador de QR Code | Prefeitura de Campo Bom</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fast Bit-Matrix QRCode Generator Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          // CORES DA PREFEITURA: ajuste aqui
+          colors: {
+            emerald: {50:'#edf9f2',100:'#d5f0e0',200:'#a9e0c0',300:'#6fca98',400:'#2fae6b',500:'#009e47',600:'#00913d',700:'#007431',800:'#005c28',900:'#00431d'},
+            teal: {50:'#edf9f2',100:'#d5f0e0',200:'#a9e0c0',300:'#6fca98',400:'#2fae6b',500:'#009e47',600:'#00913d',700:'#007431',800:'#005c28',900:'#00431d'}
+          }
+        }
+      }
+    }
+  </script>
+  
+  <style>
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.05);
+    }
+    .dark ::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.05);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 4px;
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col font-sans transition-colors duration-300">
+
+  <!-- Header -->
+  <header class="w-full border-b-4 border-[#f58220] bg-white/80 dark:bg-slate-900/80 backdrop-blur sticky top-0 z-50">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <img id="logoPrefeitura" alt="Prefeitura de Campo Bom" class="hidden h-10 w-auto max-w-[180px] object-contain bg-white rounded-lg p-1">
+        <div>
+          <h1 class="text-base sm:text-xl font-bold leading-tight text-emerald-600 dark:text-emerald-300">Gerador de QR Code</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Prefeitura de Campo Bom</p>
+        </div>
+      </div>
+      
+      <!-- Dark/Light Mode Toggle Button -->
+      <button id="themeToggleBtn" onclick="toggleTheme()" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors focus:outline-none" aria-label="Alternar Tema">
+        <svg id="sunIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+        </svg>
+        <svg id="moonIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Notification Toast -->
+  <div id="toast" class="fixed top-20 right-4 z-50 transform translate-y-[-100px] opacity-0 transition-all duration-300 ease-out pointer-events-none flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-800 dark:bg-white text-white dark:text-slate-900 shadow-xl border border-slate-700 dark:border-slate-200">
+    <span id="toastIcon"></span>
+    <span id="toastMessage" class="text-sm font-medium"></span>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6 lg:p-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      
+      <!-- Form Controls Section -->
+      <section class="lg:col-span-7 space-y-6">
+        
+        <!-- Input Box -->
+        <div class="bg-white dark:bg-slate-800/60 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm backdrop-blur">
+          <h2 class="text-lg font-semibold mb-4 text-slate-900 dark:text-white flex items-center gap-2">
+            <svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
+            </svg>
+            Tipo de Link e Conteúdo
+          </h2>
+
+          <!-- Link Mode Switcher -->
+          <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 mb-5">
+            <button
+              type="button"
+              id="modeFixedBtn"
+              onclick="setLinkMode('fixed')"
+              class="py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-emerald-600 text-white shadow-sm">
+              Link Fixo
+            </button>
+            <button
+              type="button"
+              id="modeDynamicBtn"
+              onclick="setLinkMode('dynamic')"
+              class="py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+              Link Editável (GitHub)
+            </button>
+          </div>
+
+          <div class="space-y-4">
+            <!-- Fixed Mode Input -->
+            <div id="fixedModeFields">
+              <label for="qrInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                Link ou Texto Fixo *
+              </label>
+              <div class="relative">
+                <input 
+                  type="text" 
+                  id="qrInput" 
+                  placeholder="https://exemplo.com ou digite seu texto..." 
+                  class="w-full px-4 py-3 pr-10 rounded-xl bg-slate-50 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all text-sm"
+                  oninput="handleInputChange()"
+                />
+                <button 
+                  id="clearBtn" 
+                  onclick="clearInput()" 
+                  class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg hidden transition-colors"
+                  title="Limpar campo">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Dynamic GitHub Mode Fields -->
+            <div id="dynamicModeFields" class="hidden space-y-4">
+              <div>
+                <label for="masterUrlInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                  Link Mestre (GitHub Pages) *
+                </label>
+                <input 
+                  type="text" 
+                  id="masterUrlInput" 
+                  value="https://robertdelima.github.io/qrcode/r"
+                  placeholder="https://robertdelima.github.io/qrcode/r" 
+                  class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all text-sm"
+                  oninput="handleDynamicChange()"
+                />
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="idInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                    ID do Link no links.json *
+                  </label>
+                  <input 
+                    type="text" 
+                    id="idInput" 
+                    placeholder="ex: meu-qr" 
+                    class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all text-sm"
+                    oninput="handleDynamicChange()"
+                  />
+                </div>
+
+                <div>
+                  <label for="githubEditUrlInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                    URL de Edição do links.json
+                  </label>
+                  <input 
+                    type="text" 
+                    id="githubEditUrlInput" 
+                    value="https://github.com/robertdelima/qrcode/edit/main/links.json"
+                    placeholder="https://github.com/robertdelima/qrcode/edit/main/links.json" 
+                    class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all text-sm"
+                    oninput="saveGithubConfigLocal()"
+                  />
+                </div>
+              </div>
+
+              <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/70 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                    Link Fixo Gerado no QR Code
+                  </span>
+                  <button type="button" onclick="copyMasterQrUrl()" class="text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-emerald-500 underline">
+                    Copiar link do QR
+                  </button>
+                </div>
+                <p id="masterQrPreview" class="text-xs font-mono break-all text-slate-700 dark:text-slate-300">
+                  Preencha o ID para gerar o link...
+                </p>
+
+                <div class="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 dark:border-slate-800">
+                  <button
+                    type="button"
+                    onclick="openGithubJsonEditor()"
+                    class="py-2 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5">
+                    <span>Editar links.json no GitHub</span>
+                  </button>
+                  <button
+                    type="button"
+                    onclick="copyJsonSnippet()"
+                    class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors">
+                    Copiar linha JSON
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Title Input -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="titleInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Título do Site / Nome da Imagem
+                </label>
+                <span id="autoDetectedBadge" class="hidden text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+                  Detectado automaticamente
+                </span>
+              </div>
+              <input 
+                type="text" 
+                id="titleInput" 
+                placeholder="Insira um link acima para autodetectar ou digite manualmente..." 
+                class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all text-sm"
+                oninput="handleTitleManualEdit()"
+              />
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">É desenhado na imagem final e usado como nome do arquivo PNG.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Customization Box -->
+        <div class="bg-white dark:bg-slate-800/60 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm backdrop-blur">
+          <h2 class="text-lg font-semibold mb-4 text-slate-900 dark:text-white flex items-center gap-2">
+            <svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-23"></path>
+            </svg>
+            Personalização Visual
+          </h2>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- QR Code Color -->
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                Cor dos Módulos
+              </label>
+              <div class="flex items-center gap-3 bg-slate-50 dark:bg-slate-900/90 p-2 rounded-xl border border-slate-300 dark:border-slate-700">
+                <input type="color" id="fgColorInput" value="#00431d" class="w-8 h-8 rounded-lg cursor-pointer border-0 bg-transparent" oninput="handleInstantColorChange()">
+                <span id="fgColorHex" class="text-xs font-mono text-slate-600 dark:text-slate-300">#00431D</span>
+              </div>
+            </div>
+
+            <!-- Background Color -->
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                Cor de Fundo
+              </label>
+              <div class="flex items-center gap-3 bg-slate-50 dark:bg-slate-900/90 p-2 rounded-xl border border-slate-300 dark:border-slate-700">
+                <input type="color" id="bgColorInput" value="#ffffff" class="w-8 h-8 rounded-lg cursor-pointer border-0 bg-transparent" oninput="handleInstantColorChange()">
+                <span id="bgColorHex" class="text-xs font-mono text-slate-600 dark:text-slate-300">#FFFFFF</span>
+              </div>
+            </div>
+
+            <!-- Include Title Checkbox -->
+            <div class="sm:col-span-2 pt-2">
+              <label class="inline-flex items-center gap-3 cursor-pointer">
+                <input type="checkbox" id="includeTitleToggle" checked onchange="updatePreviewTitle()" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 dark:bg-slate-900 border-slate-300 dark:border-slate-700">
+                <span class="text-sm font-medium text-slate-700 dark:text-slate-300">
+                  Imprimir título na imagem (com suporte a múltiplas linhas)
+                </span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Preview and Actions Section -->
+      <section class="lg:col-span-5 sticky top-24">
+        <div class="bg-white dark:bg-slate-800/60 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm backdrop-blur flex flex-col items-center">
+          
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-4 w-full text-center">
+            Pré-visualização em Tempo Real
+          </h2>
+
+          <!-- Card/Canvas Display Area -->
+          <div id="previewContainer" class="w-full flex flex-col items-center justify-center p-6 rounded-xl border border-slate-200 dark:border-slate-700/50 bg-slate-100 dark:bg-slate-900/50 min-h-[320px] transition-all">
+            
+            <!-- Visible Canvas output -->
+            <div class="relative group max-w-full">
+              <canvas id="qrCanvas" class="rounded-xl shadow-md transition-transform duration-300 max-w-full h-auto"></canvas>
+            </div>
+
+            <p id="placeholderText" class="text-slate-400 dark:text-slate-500 text-sm text-center">
+              Insira um link ou texto acima para gerar o QR Code.
+            </p>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="w-full mt-6 space-y-3">
+            <button 
+              id="downloadBtn" 
+              onclick="downloadImage()" 
+              disabled
+              class="w-full py-3.5 px-4 bg-[#c2560a] hover:bg-[#a84a08] disabled:bg-slate-300 dark:disabled:bg-slate-800 disabled:text-slate-500 dark:disabled:text-slate-600 text-white font-medium rounded-xl shadow-lg shadow-orange-600/20 disabled:shadow-none transition-all flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+              </svg>
+              <span>Salvar Imagem PNG</span>
+            </button>
+
+            <button 
+              id="shareBtn" 
+              onclick="shareQRCode()" 
+              disabled
+              class="w-full py-3 px-4 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700/60 dark:hover:bg-slate-700 disabled:bg-slate-100 dark:disabled:bg-slate-800/40 text-slate-700 dark:text-slate-200 disabled:text-slate-400 dark:disabled:text-slate-600 font-medium rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path>
+              </svg>
+              <span>Compartilhar</span>
+            </button>
+          </div>
+
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="mt-auto py-6 border-t border-slate-200 dark:border-slate-800 text-center text-xs text-slate-500 dark:text-slate-400">
+    <p>Criado com HTML, CSS (Tailwind) e JavaScript • Seguro e Processado Localmente</p>
+  </footer>
+
+  <script>
+    let cachedMatrix = null;
+    let cachedText = '';
+    let animFrameId = null;
+    let userHasManuallyEditedTitle = false;
+    let linkMode = 'fixed'; // 'fixed' | 'dynamic'
+
+    const DEFAULT_MASTER_URL = 'https://robertdelima.github.io/qrcode/r';
+    const DEFAULT_EDIT_URL = 'https://github.com/robertdelima/qrcode/edit/main/links.json';
+    const GH_CFG_KEY = 'qr_studio_github_master_v1';
+
+    const qrInput = document.getElementById('qrInput');
+    const masterUrlInput = document.getElementById('masterUrlInput');
+    const idInput = document.getElementById('idInput');
+    const githubEditUrlInput = document.getElementById('githubEditUrlInput');
+    const masterQrPreview = document.getElementById('masterQrPreview');
+    const fixedModeFields = document.getElementById('fixedModeFields');
+    const dynamicModeFields = document.getElementById('dynamicModeFields');
+    const modeFixedBtn = document.getElementById('modeFixedBtn');
+    const modeDynamicBtn = document.getElementById('modeDynamicBtn');
+    const titleInput = document.getElementById('titleInput');
+    const clearBtn = document.getElementById('clearBtn');
+    const fgColorInput = document.getElementById('fgColorInput');
+    const bgColorInput = document.getElementById('bgColorInput');
+    const fgColorHex = document.getElementById('fgColorHex');
+    const bgColorHex = document.getElementById('bgColorHex');
+    const includeTitleToggle = document.getElementById('includeTitleToggle');
+    const qrCanvas = document.getElementById('qrCanvas');
+    const placeholderText = document.getElementById('placeholderText');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const shareBtn = document.getElementById('shareBtn');
+    const autoDetectedBadge = document.getElementById('autoDetectedBadge');
+
+    function initTheme() {
+      if (localStorage.themePrefeitura !== 'dark') {
+        document.documentElement.classList.remove('dark');
+        document.getElementById('moonIcon').classList.remove('hidden');
+      } else {
+        document.documentElement.classList.add('dark');
+        document.getElementById('sunIcon').classList.remove('hidden');
+      }
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.themePrefeitura = isDark ? 'dark' : 'light';
+      document.getElementById('sunIcon').classList.toggle('hidden', !isDark);
+      document.getElementById('moonIcon').classList.toggle('hidden', isDark);
+    }
+
+    function loadGithubConfig() {
+      try {
+        const cfg = JSON.parse(localStorage.getItem(GH_CFG_KEY) || '{}');
+        masterUrlInput.value = cfg.masterUrl || DEFAULT_MASTER_URL;
+        githubEditUrlInput.value = cfg.editUrl || DEFAULT_EDIT_URL;
+      } catch {
+        masterUrlInput.value = DEFAULT_MASTER_URL;
+        githubEditUrlInput.value = DEFAULT_EDIT_URL;
+      }
+    }
+
+    function saveGithubConfigLocal() {
+      const cfg = {
+        masterUrl: masterUrlInput.value.trim() || DEFAULT_MASTER_URL,
+        editUrl: githubEditUrlInput.value.trim() || DEFAULT_EDIT_URL
+      };
+      localStorage.setItem(GH_CFG_KEY, JSON.stringify(cfg));
+    }
+
+    function buildMasterQrUrl() {
+      const base = (masterUrlInput.value.trim() || DEFAULT_MASTER_URL);
+      const id = idInput.value.trim().replace(/^\/+|\/+$/g, '');
+      if (!base || !id) return '';
+
+      if (base.includes('?')) {
+        return `${base}&id=${encodeURIComponent(id)}`;
+      }
+      const normalizedBase = base.endsWith('/') ? base : `${base}/`;
+      return `${normalizedBase}?id=${encodeURIComponent(id)}`;
+    }
+
+    function getActiveQRPayload() {
+      if (linkMode === 'dynamic') {
+        return buildMasterQrUrl();
+      }
+      return qrInput.value.trim();
+    }
+
+    function setLinkMode(mode) {
+      linkMode = mode;
+      const isFixed = mode === 'fixed';
+
+      fixedModeFields.classList.toggle('hidden', !isFixed);
+      dynamicModeFields.classList.toggle('hidden', isFixed);
+
+      modeFixedBtn.className = isFixed
+        ? 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-emerald-600 text-white shadow-sm'
+        : 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+
+      modeDynamicBtn.className = !isFixed
+        ? 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-emerald-600 text-white shadow-sm'
+        : 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+
+      if (!isFixed) {
+        handleDynamicChange();
+      } else {
+        handleInputChange();
+      }
+    }
+
+    function handleDynamicChange() {
+      saveGithubConfigLocal();
+      const url = buildMasterQrUrl();
+      masterQrPreview.textContent = url || 'Preencha o ID para gerar o link...';
+
+      const id = idInput.value.trim();
+      if ((!userHasManuallyEditedTitle || titleInput.value.trim() === '') && id) {
+        titleInput.value = `${id}`;
+        autoDetectedBadge.classList.remove('hidden');
+      }
+
+      scheduleRender();
+    }
+
+    function copyMasterQrUrl() {
+      const url = buildMasterQrUrl();
+      if (!url) {
+        showToast('Preencha o ID primeiro.', 'info');
+        return;
+      }
+      copyToClipboard(url);
+    }
+
+    function openGithubJsonEditor() {
+      const editUrl = githubEditUrlInput.value.trim() || DEFAULT_EDIT_URL;
+      window.open(editUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    function copyJsonSnippet() {
+      const id = idInput.value.trim() || 'meu-qr';
+      copyToClipboard(`"${id}": "https://exemplo.com"`);
+    }
+
+    function extractTitleFromUrl(text) {
+      if (!text) return '';
+      let urlStr = text.trim();
+      
+      if (!/^https?:\/\//i.test(urlStr)) {
+        if (/^[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+/.test(urlStr)) {
+          urlStr = 'https://' + urlStr;
+        } else {
+          return '';
+        }
+      }
+
+      try {
+        const parsedUrl = new URL(urlStr);
+        let hostname = parsedUrl.hostname.replace(/^www\./i, '');
+        let pathname = parsedUrl.pathname.replace(/\/$/, '');
+
+        if (hostname.includes('github.com') && pathname.length > 1) {
+          const parts = pathname.split('/').filter(Boolean);
+          if (parts.length >= 2) return `${parts[1]} (${parts[0]} em GitHub)`;
+          if (parts.length === 1) return `Perfil de ${parts[0]} no GitHub`;
+        }
+        if (hostname.includes('instagram.com') && pathname.length > 1) {
+          const user = pathname.split('/').filter(Boolean)[0];
+          if (user) return `@${user} no Instagram`;
+        }
+        if (hostname.includes('linkedin.com')) {
+          return 'Perfil no LinkedIn';
+        }
+
+        let mainDomain = hostname.split('.')[0];
+        if (mainDomain) {
+          mainDomain = mainDomain.charAt(0).toUpperCase() + mainDomain.slice(1);
+        }
+
+        if (pathname && pathname !== '/') {
+          const lastSegment = pathname.split('/').filter(Boolean).pop();
+          if (lastSegment && lastSegment.length > 1) {
+            const cleanSegment = decodeURIComponent(lastSegment)
+              .replace(/[-_]/g, ' ')
+              .replace(/\.[^/.]+$/, '');
+            const formattedSegment = cleanSegment.charAt(0).toUpperCase() + cleanSegment.slice(1);
+            return `${mainDomain} - ${formattedSegment}`;
+          }
+        }
+
+        return mainDomain || hostname;
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function getQRBitMatrix(text) {
+      if (text === cachedText && cachedMatrix) {
+        return cachedMatrix;
+      }
+      try {
+        const qr = qrcode(0, 'H');
+        qr.addData(text);
+        qr.make();
+        
+        const count = qr.getModuleCount();
+        const matrix = [];
+        for (let r = 0; r < count; r++) {
+          const row = [];
+          for (let c = 0; c < count; c++) {
+            row.push(qr.isDark(r, c));
+          }
+          matrix.push(row);
+        }
+        cachedText = text;
+        cachedMatrix = matrix;
+        return matrix;
+      } catch (e) {
+        console.error("QR Code matrix error:", e);
+        return null;
+      }
+    }
+
+    function handleInputChange() {
+      const val = qrInput.value.trim();
+      clearBtn.classList.toggle('hidden', val.length === 0);
+
+      if (!userHasManuallyEditedTitle || titleInput.value.trim() === '') {
+        const detectedTitle = extractTitleFromUrl(val);
+        if (detectedTitle) {
+          titleInput.value = detectedTitle;
+          autoDetectedBadge.classList.remove('hidden');
+        } else {
+          autoDetectedBadge.classList.add('hidden');
+        }
+      }
+
+      scheduleRender();
+    }
+
+    function handleTitleManualEdit() {
+      const val = titleInput.value.trim();
+      userHasManuallyEditedTitle = val.length > 0;
+      autoDetectedBadge.classList.add('hidden');
+      scheduleRender();
+    }
+
+    function handleInstantColorChange() {
+      fgColorHex.innerText = fgColorInput.value.toUpperCase();
+      bgColorHex.innerText = bgColorInput.value.toUpperCase();
+      scheduleRender();
+    }
+
+    function scheduleRender() {
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      animFrameId = requestAnimationFrame(() => {
+        renderCanvasFast();
+      });
+    }
+
+    function clearInput() {
+      qrInput.value = '';
+      if (!userHasManuallyEditedTitle) {
+        titleInput.value = '';
+      }
+      cachedText = '';
+      cachedMatrix = null;
+      clearBtn.classList.add('hidden');
+      autoDetectedBadge.classList.add('hidden');
+      scheduleRender();
+      qrInput.focus();
+    }
+
+    function updatePreviewTitle() {
+      scheduleRender();
+    }
+
+    function wrapText(ctx, text, maxWidth) {
+      const words = text.split(' ');
+      const lines = [];
+      let currentLine = '';
+
+      for (let i = 0; i < words.length; i++) {
+        const word = words[i];
+        const testLine = currentLine ? currentLine + ' ' + word : word;
+        const metrics = ctx.measureText(testLine);
+
+        if (metrics.width > maxWidth && currentLine !== '') {
+          lines.push(currentLine);
+          currentLine = word;
+        } else {
+          currentLine = testLine;
+        }
+      }
+      if (currentLine) {
+        lines.push(currentLine);
+      }
+      return lines;
+    }
+
+    function renderCanvasFast() {
+      const text = getActiveQRPayload();
+      
+      if (!text) {
+        const ctx = qrCanvas.getContext('2d');
+        ctx.clearRect(0, 0, qrCanvas.width, qrCanvas.height);
+        qrCanvas.width = 0;
+        qrCanvas.height = 0;
+        
+        placeholderText.classList.remove('hidden');
+        downloadBtn.disabled = true;
+        shareBtn.disabled = true;
+        return;
+      }
+
+      placeholderText.classList.add('hidden');
+      downloadBtn.disabled = false;
+      shareBtn.disabled = false;
+
+      const matrix = getQRBitMatrix(text);
+      if (!matrix) return;
+
+      const moduleCount = matrix.length;
+      const targetQRSize = 300;
+      const cellSize = targetQRSize / moduleCount;
+      const qrActualSize = cellSize * moduleCount;
+      const padding = 24;
+      const canvasWidth = qrActualSize + (padding * 2);
+
+      const titleText = titleInput.value.trim();
+      const shouldIncludeTitle = includeTitleToggle.checked && titleText.length > 0;
+
+      const ctx = qrCanvas.getContext('2d');
+      ctx.font = '600 15px Inter, sans-serif';
+
+      let lines = [];
+      const lineHeight = 20;
+      if (shouldIncludeTitle) {
+        lines = wrapText(ctx, titleText, qrActualSize);
+      }
+
+      const textSectionHeight = lines.length > 0 ? (lines.length * lineHeight) + 12 : 0;
+      const canvasHeight = qrActualSize + (padding * 2) + textSectionHeight;
+
+      if (qrCanvas.width !== canvasWidth || qrCanvas.height !== canvasHeight) {
+        qrCanvas.width = canvasWidth;
+        qrCanvas.height = canvasHeight;
+      }
+
+      const fgColor = fgColorInput.value;
+      const bgColor = bgColorInput.value;
+
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+      ctx.fillStyle = fgColor;
+      for (let r = 0; r < moduleCount; r++) {
+        for (let c = 0; c < moduleCount; c++) {
+          if (matrix[r][c]) {
+            const x = padding + Math.floor(c * cellSize);
+            const y = padding + Math.floor(r * cellSize);
+            const w = Math.ceil((c + 1) * cellSize) - Math.floor(c * cellSize);
+            const h = Math.ceil((r + 1) * cellSize) - Math.floor(r * cellSize);
+            ctx.fillRect(x, y, w, h);
+          }
+        }
+      }
+
+      if (lines.length > 0) {
+        ctx.fillStyle = fgColor;
+        ctx.font = '600 15px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+
+        const startY = padding + qrActualSize + 12;
+        lines.forEach((line, index) => {
+          ctx.fillText(line, canvasWidth / 2, startY + (index * lineHeight));
+        });
+      }
+    }
+
+    function getSanitizedFileName() {
+      const title = titleInput.value.trim();
+      if (title) {
+        return title.toLowerCase().replace(/[^a-z0-9_ -]/g, '').replace(/\s+/g, '_') + '_QRCode.png';
+      }
+      return 'QRCode.png';
+    }
+
+    function downloadImage() {
+      if (!qrCanvas.width) return;
+
+      const imageURI = qrCanvas.toDataURL('image/png');
+      const link = document.createElement('a');
+      link.download = getSanitizedFileName();
+      link.href = imageURI;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      showToast('Imagem baixada com sucesso!', 'check');
+    }
+
+    async function shareQRCode() {
+      if (!qrCanvas.width) return;
+
+      const activePayload = getActiveQRPayload();
+      try {
+        const fileName = getSanitizedFileName();
+        const blob = await new Promise((resolve) => qrCanvas.toBlob(resolve, 'image/png'));
+        const file = new File([blob], fileName, { type: 'image/png' });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: titleInput.value.trim() || 'QR Code',
+            text: 'Confira este QR Code!'
+          });
+          showToast('Compartilhado com sucesso!', 'share');
+        } else if (navigator.clipboard) {
+          copyToClipboard(activePayload);
+        } else {
+          showToast('Compartilhamento não suportado. Use o botão Baixar.', 'info');
+        }
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          copyToClipboard(activePayload);
+        }
+      }
+    }
+
+    function copyToClipboard(text) {
+      const dummy = document.createElement('input');
+      document.body.appendChild(dummy);
+      dummy.value = text;
+      dummy.select();
+      document.execCommand('copy');
+      document.body.removeChild(dummy);
+      showToast('Link copiado para a área de transferência!', 'check');
+    }
+
+    function showToast(message, iconType = 'info') {
+      const toast = document.getElementById('toast');
+      const toastMessage = document.getElementById('toastMessage');
+      const toastIcon = document.getElementById('toastIcon');
+
+      let iconSVG = '';
+      if (iconType === 'check') {
+        iconSVG = `<svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>`;
+      } else if (iconType === 'share') {
+        iconSVG = `<svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path></svg>`;
+      } else {
+        iconSVG = `<svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+      }
+
+      toastIcon.innerHTML = iconSVG;
+      toastMessage.innerText = message;
+
+      toast.classList.remove('translate-y-[-100px]', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+
+      setTimeout(() => {
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('translate-y-[-100px]', 'opacity-0');
+      }, 3000);
+    }
+
+    // LOGO: cole a URL entre as aspas
+    const LOGO_URL = 'https://prefeitura-campobom.github.io/CB-LOGO.png';
+
+    window.onload = function() {
+      if (LOGO_URL) {
+        const logo = document.getElementById('logoPrefeitura');
+        logo.onload = () => logo.classList.remove('hidden');
+        logo.src = LOGO_URL;
+      }
+      initTheme();
+      loadGithubConfig();
+    };
+  </script>
+</body>
+</html>
