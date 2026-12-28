@@ -15,29 +15,15 @@
       const id = (params.get('id') || params.get('slug') || '').trim().replace(/^\/+|\/+$/g, '');
       const fallback = 'https://google.com';
 
-      // 1) Planilha do Google (links salvos pelo gerador)
-      async function buscarNaPlanilha() {
-        const res = await fetch(`${APPS_SCRIPT_URL}?id=${encodeURIComponent(id)}&v=${Date.now()}`, { cache: 'no-store' });
-        const data = await res.json();
-        return data.ok ? data.url : '';
-      }
-
-      // 2) links.json (mantém os QR Codes antigos funcionando)
-      async function buscarNoJson() {
-        const res = await fetch(`../links.json?v=${Date.now()}`, { cache: 'no-store' });
-        const map = await res.json();
-        return map[id];
-      }
-
+      // Busca o destino na planilha do Google (links salvos pelo gerador)
       let target = '';
       if (id) {
-        for (const buscar of [buscarNaPlanilha, buscarNoJson]) {
-          try {
-            target = String((await buscar()) || '').trim();
-          } catch (e) {
-            console.error(e);
-          }
-          if (target) break;
+        try {
+          const res = await fetch(`${APPS_SCRIPT_URL}?id=${encodeURIComponent(id)}&v=${Date.now()}`, { cache: 'no-store' });
+          const data = await res.json();
+          if (data.ok) target = String(data.url || '').trim();
+        } catch (e) {
+          console.error(e);
         }
       }
 
