@@ -19,7 +19,6 @@
           fontFamily: {
             sans: ['Inter', 'sans-serif'],
           },
-          // CORES DA PREFEITURA: ajuste aqui
           colors: {
             emerald: {50:'#edf9f2',100:'#d5f0e0',200:'#a9e0c0',300:'#6fca98',400:'#2fae6b',500:'#009e47',600:'#00913d',700:'#007431',800:'#005c28',900:'#00431d'},
             teal: {50:'#edf9f2',100:'#d5f0e0',200:'#a9e0c0',300:'#6fca98',400:'#2fae6b',500:'#009e47',600:'#00913d',700:'#007431',800:'#005c28',900:'#00431d'}
@@ -30,23 +29,11 @@
   </script>
   
   <style>
-    /* Custom Scrollbar */
-    ::-webkit-scrollbar {
-      width: 8px;
-    }
-    ::-webkit-scrollbar-track {
-      background: rgba(0, 0, 0, 0.05);
-    }
-    .dark ::-webkit-scrollbar-track {
-      background: rgba(255, 255, 255, 0.05);
-    }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(0, 0, 0, 0.2);
-      border-radius: 4px;
-    }
-    .dark ::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.2);
-    }
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.05); }
+    .dark ::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.05); }
+    ::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.2); border-radius: 4px; }
+    .dark ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); }
   </style>
 </head>
 <body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col font-sans transition-colors duration-300">
@@ -62,7 +49,6 @@
         </div>
       </div>
       
-      <!-- Dark/Light Mode Toggle Button -->
       <button id="themeToggleBtn" onclick="toggleTheme()" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors focus:outline-none" aria-label="Alternar Tema">
         <svg id="sunIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
@@ -110,7 +96,7 @@
               id="modeDynamicBtn"
               onclick="setLinkMode('dynamic')"
               class="py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
-              Link Editável (GitHub)
+              Link Dinâmico
             </button>
           </div>
 
@@ -140,26 +126,12 @@
               </div>
             </div>
 
-            <!-- Dynamic GitHub Mode Fields -->
+            <!-- Dynamic Mode Fields -->
             <div id="dynamicModeFields" class="hidden space-y-4">
-              <div>
-                <label for="masterUrlInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                  Link Mestre (GitHub Pages) *
-                </label>
-                <input 
-                  type="text" 
-                  id="masterUrlInput" 
-                  value="https://prefeitura-campobom.github.io/qrcode/r"
-                  placeholder="https://prefeitura-campobom.github.io/qrcode/r" 
-                  class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all text-sm"
-                  oninput="handleDynamicChange()"
-                />
-              </div>
-
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label for="idInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                    ID do Link no links.json *
+                    ID do Link *
                   </label>
                   <input 
                     type="text" 
@@ -171,16 +143,14 @@
                 </div>
 
                 <div>
-                  <label for="githubEditUrlInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                    URL de Edição do links.json
+                  <label for="destUrlInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                    Link de Destino (URL verdadeira) *
                   </label>
                   <input 
-                    type="text" 
-                    id="githubEditUrlInput" 
-                    value="https://github.com/prefeitura-campobom/qrcode/edit/main/links.json"
-                    placeholder="https://github.com/prefeitura-campobom/qrcode/edit/main/links.json" 
+                    type="url" 
+                    id="destUrlInput" 
+                    placeholder="https://site-destino.com.br" 
                     class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all text-sm"
-                    oninput="saveGithubConfigLocal()"
                   />
                 </div>
               </div>
@@ -188,28 +158,23 @@
               <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/70 space-y-2.5">
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                    Link Fixo Gerado no QR Code
+                    Link Final do QR Code
                   </span>
                   <button type="button" onclick="copyMasterQrUrl()" class="text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-emerald-500 underline">
-                    Copiar link do QR
+                    Copiar link
                   </button>
                 </div>
                 <p id="masterQrPreview" class="text-xs font-mono break-all text-slate-700 dark:text-slate-300">
                   Preencha o ID para gerar o link...
                 </p>
 
-                <div class="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 dark:border-slate-800">
+                <div class="pt-2 flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 dark:border-slate-800">
                   <button
                     type="button"
-                    onclick="openGithubJsonEditor()"
-                    class="py-2 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5">
-                    <span>Editar links.json no GitHub</span>
-                  </button>
-                  <button
-                    type="button"
-                    onclick="copyJsonSnippet()"
-                    class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors">
-                    Copiar linha JSON
+                    id="saveDynamicBtn"
+                    onclick="saveDynamicLink()"
+                    class="py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-300 dark:disabled:bg-slate-700 text-white text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed">
+                    <span>Salvar Link</span>
                   </button>
                 </div>
               </div>
@@ -247,7 +212,6 @@
           </h2>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <!-- QR Code Color -->
             <div>
               <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
                 Cor dos Módulos
@@ -258,7 +222,6 @@
               </div>
             </div>
 
-            <!-- Background Color -->
             <div>
               <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
                 Cor de Fundo
@@ -269,7 +232,6 @@
               </div>
             </div>
 
-            <!-- Include Title Checkbox -->
             <div class="sm:col-span-2 pt-2">
               <label class="inline-flex items-center gap-3 cursor-pointer">
                 <input type="checkbox" id="includeTitleToggle" checked onchange="updatePreviewTitle()" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 dark:bg-slate-900 border-slate-300 dark:border-slate-700">
@@ -290,12 +252,11 @@
             Pré-visualização em Tempo Real
           </h2>
 
-          <!-- Card/Canvas Display Area -->
           <div id="previewContainer" class="w-full flex flex-col items-center justify-center p-6 rounded-xl border border-slate-200 dark:border-slate-700/50 bg-slate-100 dark:bg-slate-900/50 min-h-[320px] transition-all">
             
-            <!-- Visible Canvas output -->
-            <div class="relative group max-w-full">
-              <canvas id="qrCanvas" class="rounded-xl shadow-md transition-transform duration-300 max-w-full h-auto"></canvas>
+            <!-- Wrapper inicia oculto para não exibir caixa branca quebrada -->
+            <div id="qrCanvasWrapper" class="relative group max-w-full hidden">
+              <canvas id="qrCanvas" class="rounded-xl shadow-md transition-transform duration-300 max-w-full h-auto block"></canvas>
             </div>
 
             <p id="placeholderText" class="text-slate-400 dark:text-slate-500 text-sm text-center">
@@ -303,7 +264,6 @@
             </p>
           </div>
 
-          <!-- Action Buttons -->
           <div class="w-full mt-6 space-y-3">
             <button 
               id="downloadBtn" 
@@ -334,7 +294,6 @@
     </div>
   </main>
 
-  <!-- Footer -->
   <footer class="mt-auto py-6 border-t border-slate-200 dark:border-slate-800 text-center text-xs text-slate-500 dark:text-slate-400">
     <p>Criado com HTML, CSS (Tailwind) e JavaScript • Seguro e Processado Localmente</p>
   </footer>
@@ -346,14 +305,15 @@
     let userHasManuallyEditedTitle = false;
     let linkMode = 'fixed'; // 'fixed' | 'dynamic'
 
-    const DEFAULT_MASTER_URL = 'https://prefeitura-campobom.github.io/qrcode/r';
-    const DEFAULT_EDIT_URL = 'https://github.com/prefeitura-campobom/qrcode/edit/main/links.json';
-    const GH_CFG_KEY = 'qr_studio_github_master_v1';
+    // CONFIGURAÇÕES INTERNAS
+    const DEFAULT_MASTER_URL = 'https://prefeitura-campobom.github.io/r/';
+    // Cole aqui a URL do Web App gerado no Google Apps Script:
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby3ys2jh5YDPwF3qTX-CL3zsVW-FANPCf-bKKagREMKlx-AoTSFOtalh0iQ5k8nMdmLBA/exec';
 
     const qrInput = document.getElementById('qrInput');
-    const masterUrlInput = document.getElementById('masterUrlInput');
     const idInput = document.getElementById('idInput');
-    const githubEditUrlInput = document.getElementById('githubEditUrlInput');
+    const destUrlInput = document.getElementById('destUrlInput');
+    const saveDynamicBtn = document.getElementById('saveDynamicBtn');
     const masterQrPreview = document.getElementById('masterQrPreview');
     const fixedModeFields = document.getElementById('fixedModeFields');
     const dynamicModeFields = document.getElementById('dynamicModeFields');
@@ -366,6 +326,7 @@
     const fgColorHex = document.getElementById('fgColorHex');
     const bgColorHex = document.getElementById('bgColorHex');
     const includeTitleToggle = document.getElementById('includeTitleToggle');
+    const qrCanvasWrapper = document.getElementById('qrCanvasWrapper');
     const qrCanvas = document.getElementById('qrCanvas');
     const placeholderText = document.getElementById('placeholderText');
     const downloadBtn = document.getElementById('downloadBtn');
@@ -389,27 +350,8 @@
       document.getElementById('moonIcon').classList.toggle('hidden', isDark);
     }
 
-    function loadGithubConfig() {
-      try {
-        const cfg = JSON.parse(localStorage.getItem(GH_CFG_KEY) || '{}');
-        masterUrlInput.value = cfg.masterUrl || DEFAULT_MASTER_URL;
-        githubEditUrlInput.value = cfg.editUrl || DEFAULT_EDIT_URL;
-      } catch {
-        masterUrlInput.value = DEFAULT_MASTER_URL;
-        githubEditUrlInput.value = DEFAULT_EDIT_URL;
-      }
-    }
-
-    function saveGithubConfigLocal() {
-      const cfg = {
-        masterUrl: masterUrlInput.value.trim() || DEFAULT_MASTER_URL,
-        editUrl: githubEditUrlInput.value.trim() || DEFAULT_EDIT_URL
-      };
-      localStorage.setItem(GH_CFG_KEY, JSON.stringify(cfg));
-    }
-
     function buildMasterQrUrl() {
-      const base = (masterUrlInput.value.trim() || DEFAULT_MASTER_URL);
+      const base = DEFAULT_MASTER_URL;
       const id = idInput.value.trim().replace(/^\/+|\/+$/g, '');
       if (!base || !id) return '';
 
@@ -450,7 +392,6 @@
     }
 
     function handleDynamicChange() {
-      saveGithubConfigLocal();
       const url = buildMasterQrUrl();
       masterQrPreview.textContent = url || 'Preencha o ID para gerar o link...';
 
@@ -472,14 +413,50 @@
       copyToClipboard(url);
     }
 
-    function openGithubJsonEditor() {
-      const editUrl = githubEditUrlInput.value.trim() || DEFAULT_EDIT_URL;
-      window.open(editUrl, '_blank', 'noopener,noreferrer');
-    }
+    async function saveDynamicLink() {
+      const id = idInput.value.trim().replace(/^\/+|\/+$/g, '');
+      const url = destUrlInput.value.trim();
+      const title = titleInput.value.trim() || id;
 
-    function copyJsonSnippet() {
-      const id = idInput.value.trim() || 'meu-qr';
-      copyToClipboard(`"${id}": "https://exemplo.com"`);
+      if (!id || !url) {
+        showToast('Preencha o ID e o Link de Destino.', 'info');
+        return;
+      }
+
+      if (!APPS_SCRIPT_URL) {
+        showToast('Configure a URL do serviço no código (APPS_SCRIPT_URL).', 'info');
+        return;
+      }
+
+      saveDynamicBtn.disabled = true;
+      const originalText = saveDynamicBtn.innerHTML;
+      saveDynamicBtn.innerHTML = '<span>Salvando...</span>';
+
+      try {
+        const response = await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ id, url, title })
+        });
+        const result = await response.json();
+
+        if (result.ok) {
+          showToast(
+            result.action === 'updated'
+              ? 'Link atualizado com sucesso!'
+              : 'Link cadastrado com sucesso!',
+            'check'
+          );
+        } else {
+          showToast(result.error || 'Erro ao salvar o link.', 'info');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Erro de comunicação ao salvar o link.', 'info');
+      } finally {
+        saveDynamicBtn.disabled = false;
+        saveDynamicBtn.innerHTML = originalText;
+      }
     }
 
     function extractTitleFromUrl(text) {
@@ -647,12 +624,14 @@
         qrCanvas.width = 0;
         qrCanvas.height = 0;
         
+        qrCanvasWrapper.classList.add('hidden');
         placeholderText.classList.remove('hidden');
         downloadBtn.disabled = true;
         shareBtn.disabled = true;
         return;
       }
 
+      qrCanvasWrapper.classList.remove('hidden');
       placeholderText.classList.add('hidden');
       downloadBtn.disabled = false;
       shareBtn.disabled = false;
@@ -815,8 +794,8 @@
         logo.src = LOGO_URL;
       }
       initTheme();
-      loadGithubConfig();
     };
   </script>
 </body>
 </html>
+```[cite: 1]
