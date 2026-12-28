@@ -12,7 +12,7 @@
       // Mesma URL usada no gerador de QR Code
       const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby3ys2jh5YDPwF3qTX-CL3zsVW-FANPCf-bKKagREMKlx-AoTSFOtalh0iQ5k8nMdmLBA/exec';
       const params = new URLSearchParams(window.location.search);
-      const id = (params.get('id') || params.get('slug') || '').trim().replace(/^\/+|\/+$/g, '');
+      const id = (params.get('id') || params.get('slug') || '').trim().replace(/^\/+|\/+$/g, '').toLowerCase();
       const fallback = 'https://google.com';
 
       // Busca o destino na planilha do Google (links salvos pelo gerador)
