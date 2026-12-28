@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -10,31 +9,44 @@
   <p>Redirecionando...</p>
   <script>
     (async function () {
+      // Mesma URL usada no gerador de QR Code
+      const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby3ys2jh5YDPwF3qTX-CL3zsVW-FANPCf-bKKagREMKlx-AoTSFOtalh0iQ5k8nMdmLBA/exec';
       const params = new URLSearchParams(window.location.search);
-      const id = (params.get('id') || params.get('slug') || '').trim();
+      const id = (params.get('id') || params.get('slug') || '').trim().replace(/^\/+|\/+$/g, '');
       const fallback = 'https://google.com';
 
-      if (!id) {
+      // 1) Planilha do Google (links salvos pelo gerador)
+      async function buscarNaPlanilha() {
+        const res = await fetch(`${APPS_SCRIPT_URL}?id=${encodeURIComponent(id)}&v=${Date.now()}`, { cache: 'no-store' });
+        const data = await res.json();
+        return data.ok ? data.url : '';
+      }
+
+      // 2) links.json (mantém os QR Codes antigos funcionando)
+      async function buscarNoJson() {
+        const res = await fetch(`../links.json?v=${Date.now()}`, { cache: 'no-store' });
+        const map = await res.json();
+        return map[id];
+      }
+
+      let target = '';
+      if (id) {
+        for (const buscar of [buscarNaPlanilha, buscarNoJson]) {
+          try {
+            target = String((await buscar()) || '').trim();
+          } catch (e) {
+            console.error(e);
+          }
+          if (target) break;
+        }
+      }
+
+      if (!target) {
         window.location.replace(fallback);
         return;
       }
 
-      try {
-        // Evita cache antigo ao editar links.json no GitHub
-        const res = await fetch(`../links.json?v=${Date.now()}`, { cache: 'no-store' });
-        const map = await res.json();
-        const rawTarget = (map[id] || '').trim();
-
-        if (!rawTarget) {
-          window.location.replace(fallback);
-          return;
-        }
-
-        const safeTarget = /^https?:\/\//i.test(rawTarget) ? rawTarget : 'https://' + rawTarget;
-        window.location.replace(safeTarget);
-      } catch (e) {
-        window.location.replace(fallback);
-      }
+      window.location.replace(/^https?:\/\//i.test(target) ? target : 'https://' + target);
     })();
   </script>
 </body>
