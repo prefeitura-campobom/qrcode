@@ -6,33 +6,156 @@
   <title>Redirecionando...</title>
 </head>
 <body>
-  <p>Redirecionando...</p>
+  <p id="status">Redirecionando...</p>
   <script>
     (async function () {
-      // Mesma URL usada no gerador de QR Code
       const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby3ys2jh5YDPwF3qTX-CL3zsVW-FANPCf-bKKagREMKlx-AoTSFOtalh0iQ5k8nMdmLBA/exec';
-      const params = new URLSearchParams(window.location.search);
-      const id = (params.get('id') || params.get('slug') || '').trim().replace(/^\/+|\/+$/g, '').toLowerCase();
-      const fallback = 'https://google.com';
+      const FALLBACK_URL = 'https://google.com';
 
-      // Busca o destino na planilha do Google (links salvos pelo gerador)
-      let target = '';
-      if (id) {
-        try {
-          const res = await fetch(`${APPS_SCRIPT_URL}?id=${encodeURIComponent(id)}&v=${Date.now()}`, { cache: 'no-store' });
-          const data = await res.json();
-          if (data.ok) target = String(data.url || '').trim();
-        } catch (e) {
-          console.error(e);
+      function normalizeId(value) {
+        return String(value || '')
+          .trim()
+          .replace(/^\/+|\/+$/g, '')
+          .toLowerCase();
+      }
+
+      function getRequestedId() {
+        const params = new URLSearchParams(window.location.search);
+        const queryId = params.get('id') || params.get('slug') || params.get('codigo') || params.get('key');
+        if (queryId) return normalizeId(queryId);
+
+        // Suporte opcional caso o ID venha após # na URL (ex.: /r/#meu-id)
+        const hashId = window.location.hash.replace(/^#\/?/, '');
+        if (hashId) return normalizeId(hashId.split('?')[0]);
+
+        return '';
+      }
+
+      function extractUrlFromObject(obj, targetId) {
+        if (!obj || typeof obj !== 'object') return '';
+
+        // Formatos diretos mais comuns de resposta do Apps Script
+        const directKeys = ['url', 'destino', 'target', 'link', 'redirect', 'href'];
+        for (const key of directKeys) {
+          if (typeof obj[key] === 'string' && obj[key].trim()) {
+            return obj[key].trim();
+          }
         }
+
+        // Caso retorne { items: [...] } ou { rows: [...] } ou { data: [...] }
+        const list = obj.items || obj.rows || obj.data || obj.links || obj.registros;
+        if (Array.isArray(list)) {
+          return findUrlInRows(list, targetId);
+        }
+
+        return '';
       }
 
-      if (!target) {
-        window.location.replace(fallback);
-        return;
+      function findUrlInRows(rows, targetId) {
+        if (!Array.isArray(rows) || !rows.length) return '';
+
+        // 1) Lista de objetos (ex.: [{ id: 'abc', url: 'https://...' }])
+        if (typeof rows[0] === 'object' && rows[0] !== null && !Array.isArray(rows[0])) {
+          const idKeys = ['id', 'slug', 'codigo', 'código', 'chave', 'key', 'qr', 'qr_id'];
+          const urlKeys = ['url', 'destino', 'target', 'link', 'redirect', 'href'];
+
+          const match = rows.find((row) => {
+            if (!row || typeof row !== 'object') return false;
+            const rowId = idKeys.map((k) => normalizeId(row[k])).find(Boolean);
+            return rowId === targetId;
+          });
+
+          if (match) {
+            for (const k of urlKeys) {
+              if (typeof match[k] === 'string' && match[k].trim()) {
+                return match[k].trim();
+              }
+            }
+          }
+          return '';
+        }
+
+        // 2) Matriz da planilha (ex.: [['id', 'url'], ['abc', 'https://...']])
+        if (Array.isArray(rows[0])) {
+          const header = rows[0].map((cell) => String(cell || '').trim().toLowerCase());
+          const idCol = header.findIndex((h) => ['id', 'slug', 'codigo', 'código', 'chave', 'key'].includes(h));
+          const urlCol = header.findIndex((h) => ['url', 'destino', 'target', 'link', 'redirect', 'href'].includes(h));
+
+          const startIndex = (idCol !== -1 || urlCol !== -1) ? 1 : 0;
+          const resolvedIdCol = idCol !== -1 ? idCol : 0;
+          const resolvedUrlCol = urlCol !== -1 ? urlCol : 1;
+
+          for (let i = startIndex; i < rows.length; i++) {
+            const row = rows[i];
+            if (!Array.isArray(row)) continue;
+            if (normalizeId(row[resolvedIdCol]) === targetId) {
+              const candidate = String(row[resolvedUrlCol] || '').trim();
+              if (candidate) return candidate;
+            }
+          }
+        }
+
+        return '';
       }
 
-      window.location.replace(/^https?:\/\//i.test(target) ? target : 'https://' + target);
+      function sanitizeUrl(rawUrl) {
+        const cleaned = String(rawUrl || '').trim();
+        if (!cleaned) return '';
+        const withProtocol = /^https?:\/\//i.test(cleaned) ? cleaned : 'https://' + cleaned;
+        try {
+          const parsed = new URL(withProtocol);
+          if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+            return parsed.toString();
+          }
+        } catch (_) {}
+        return '';
+      }
+
+      async function resolveTarget(id) {
+        if (!id) return '';
+
+        // Tentativa 1: consulta direta por ID no Web App
+        try {
+          const res = await fetch(`${APPS_SCRIPT_URL}?id=${encodeURIComponent(id)}&v=${Date.now()}`, {
+            cache: 'no-store',
+            redirect: 'follow'
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.ok !== false) {
+              const directUrl = extractUrlFromObject(data, id);
+              if (directUrl) return directUrl;
+            }
+          }
+        } catch (err) {
+          console.warn('Falha na busca direta por ID:', err);
+        }
+
+        // Tentativa 2: leitura completa da planilha via Web App (caso o script ignore ?id= e retorne todas as linhas)
+        try {
+          const resAll = await fetch(`${APPS_SCRIPT_URL}?all=1&v=${Date.now()}`, {
+            cache: 'no-store',
+            redirect: 'follow'
+          });
+          if (resAll.ok) {
+            const allData = await resAll.json();
+            if (Array.isArray(allData)) {
+              return findUrlInRows(allData, id);
+            }
+            return extractUrlFromObject(allData, id);
+          }
+        } catch (err) {
+          console.error('Falha ao ler a planilha completa:', err);
+        }
+
+        return '';
+      }
+
+      const id = getRequestedId();
+      const rawTarget = await resolveTarget(id);
+      const finalTarget = sanitizeUrl(rawTarget) || FALLBACK_URL;
+
+      window.location.replace(finalTarget);
     })();
   </script>
 </body>
